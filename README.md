@@ -1,34 +1,41 @@
-<p align="center"><a href="https://laravel.com" target="_blank"><img src="https://raw.githubusercontent.com/laravel/art/master/logo-lockup/5%20SVG/2%20CMYK/1%20Full%20Color/laravel-logolockup-cmyk-red.svg" width="400" alt="Laravel Logo"></a></p>
+# Laravel Rust boilerplate for Wodby
 
-## About Laravel
+A [Laravel Rust](https://laravel.com/rust/docs) application with an Inertia, React and TypeScript frontend, ready
+to deploy on Kubernetes with [Wodby](https://wodby.com). It is Laravel's own
+[`laravel/rust`](https://github.com/laravel/rust) application skeleton, as Laravel publishes it for the released
+framework in [`laravel/cloud-starter-laravel-rust`](https://github.com/laravel/cloud-starter-laravel-rust), with the
+few additions Wodby needs.
 
-Laravel for Rust is a full-stack web framework built for ambitious applications. We believe building software should be a productive, rewarding experience from day one. Laravel gives you everything you need out of the box by handling the foundational pieces of modern web development, such as:
+Deploy it with the [Laravel Rust stack](https://wodby.com/stacks/laravel-rust), which runs it on the
+[Laravel Rust service](https://github.com/wodby/service-laravel-rust) with PostgreSQL.
 
-- [Simple, fast routing engine](https://laravel.com/rust/docs/routing).
-- Modern frontends in React or Vue with [Inertia](https://laravel.com/rust/docs/inertia).
-- Expressive [request validation](https://laravel.com/rust/docs/validation).
-- Multiple back-ends for [session](https://laravel.com/rust/docs/session) and [cache](https://laravel.com/rust/docs/cache) storage.
-- Expressive, intuitive [database ORM](https://laravel.com/rust/docs/models).
-- Database agnostic [schema migrations](https://laravel.com/rust/docs/migrations).
-- [Robust background job processing](https://laravel.com/rust/docs/queues).
-- [Concurrent task management](https://laravel.com/rust/docs/tasks).
-- [Durable, fault-tolerant workflows](https://laravel.com/rust/docs/workflows).
-- [Real-time event broadcasting](https://laravel.com/rust/docs/broadcasting).
+## What Wodby adds to the skeleton
 
-Laravel is accessible, powerful, and provides tools required for large, robust applications.
+- **Hosts and proxies** (`src/wodby.rs`, called from `src/app.rs`). Wodby's ingress terminates HTTPS in front of the application, and an
+  environment answers on several hosts: its routes, custom domains and its name inside the environment. When the
+  application runs on Wodby, it trusts the private networks the ingress connects from, so generated URLs start with
+  `https://`, and it accepts the hosts Wodby lists in `WODBY_HOSTS`. Elsewhere, Laravel's defaults apply.
+  `TRUSTED_PROXIES`, a comma-separated list of addresses or networks, replaces the trusted networks.
+- **`.wodby/pipeline.yml`**: Wodby CI checks the code with `cargo fmt --check` and builds the image with the service's
+  Dockerfile: `npm ci && npm run build`, then `cargo build --release --locked`. The image holds the binary and `public/`, `resources/views/` and `storage/`.
+- **`.wodby/post-deployment.yml`**: after a deployment, checks that `/up` and the welcome page answer.
 
-## Learning Laravel
+The service sets the rest through environment variables: the application key, `APP_URL`, the database and Redis
+URLs, the listening address and port, and the session, cache and queue stores. Don't commit a `.env` file.
 
-Laravel for Rust has extensive and thorough [documentation](https://laravel.com/rust/docs), making it a breeze to get started with the framework. If you're new to Laravel for Rust, start with the [installation guide](https://laravel.com/rust/docs/installation).
+## Deployments
 
-## Code of Conduct
+- Migrations run before each new version rolls out (`migrate --force`), while the previous version keeps serving.
+  Keep them compatible with the previous version.
+- The stack's queue worker runs `queue:work` and its scheduler runs `schedule:work`.
+- Tests use PostgreSQL (`RefreshDatabase`), so Wodby CI doesn't run them. Run `cargo test` where a database is
+  available.
 
-In order to ensure that the Laravel community is welcoming to all, please review and abide by the [Code of Conduct](https://laravel.com/docs/contributions#code-of-conduct).
+## Develop locally
 
-## Security Vulnerabilities
-
-Please review [our security policy](https://github.com/laravel/rust/security/policy) on how to report security vulnerabilities.
+Follow Laravel's [installation guide](https://laravel.com/rust/docs/installation): copy `.env.example` to `.env`,
+run `key:generate` and `migrate`, then `npm run dev` (nodemon rebuilds the app on changes).
 
 ## License
 
-Laravel for Rust is open-sourced software licensed under the [MIT license](https://opensource.org/licenses/MIT).
+The Laravel Rust skeleton is open-sourced software licensed under the [MIT license](LICENSE.md).
